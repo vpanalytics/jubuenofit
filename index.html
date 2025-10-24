@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Creator's Dashboard v13.0 (Sincronização Total)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cor-fundo: #FDFBF7; --cor-fundo-card: #F5F1EC; --cor-fundo-sidebar: #1C1C1C;
+            --cor-texto-principal: #333333; --cor-texto-secundario: #6C757D; --cor-texto-sidebar: #E9ECEF;
+            --cor-borda: #EAE3D9;
+            --gradiente-destaque: linear-gradient(45deg, #cfaf7f, #ffffffff, #cfaf7f  );
+            --sombra-card: 0 4px 12px rgba(0, 0, 0, 0.04); --font-principal: 'Inter', sans-serif;
+            --cor-sucesso: #28a745; --cor-perigo: #dc3545;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: var(--font-principal); margin: 0; background-color: var(--cor-fundo); color: var(--cor-texto-principal); display: flex; height: 100vh; overflow: hidden; }
+        #login-page { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--gradiente-destaque); z-index: 3000; transition: opacity 0.5s ease-out; }
+        .login-box { background: var(--cor-fundo); padding: 40px; border-radius: 16px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .login-box h2 { font-size: 24px; font-weight: 700; margin: 0 0 10px 0; }
+        .login-box p { color: var(--cor-texto-secundario); margin-bottom: 30px; }
+        .sidebar, .main-content { opacity: 0; visibility: hidden; transition: opacity 0.5s ease-in, visibility 0.5s; }
+        .sidebar.visible, .main-content.visible { opacity: 1; visibility: visible; }
+        .sidebar { width: 250px; background-color: var(--cor-fundo-sidebar); padding: 25px; display: flex; flex-direction: column; z-index: 1000; flex-shrink: 0; }
+        .sidebar .logo { font-size: 24px; font-weight: 700; color: var(--cor-texto-sidebar); text-align: center; margin-bottom: 40px; }
+        .sidebar nav { flex-grow: 1; }
+        .sidebar nav a { display: block; color: #adb5bd; text-decoration: none; padding: 14px 20px; margin-bottom: 10px; border-radius: 8px; font-weight: 500; transition: all 0.2s; }
+        .sidebar nav a:hover { color: var(--cor-texto-sidebar); background-color: #333; }
+        .sidebar nav a.active { color: #fff; background: #cfaf7f; font-weight: 600; }
+        .sidebar .logout-btn { color: #adb5bd; background: none; border: none; width: 100%; text-align: left; padding: 14px 20px; font-size: 16px; font-family: var(--font-principal); cursor: pointer; border-top: 1px solid #444; margin-top: 10px; }
+        .sidebar .logout-btn:hover { color: var(--cor-texto-sidebar); background-color: #333; }
+        .main-content { flex-grow: 1; padding: 40px; overflow-y: auto; }
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        header h1 { margin: 0; font-size: 28px; font-weight: 700; }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 15px; font-weight: 600; transition: all 0.2s; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+        .btn.primary { background: #cfaf7f; color: #fff; }
+        .btn.secondary { background: #e9ecef; color: var(--cor-texto-principal); }
+        .btn.danger { background: var(--cor-perigo); color: white; }
+        .card { background-color: var(--cor-fundo-card); border: 1px solid var(--cor-borda); border-radius: 12px; padding: 25px; box-shadow: var(--sombra-card); margin-bottom: 25px; }
+        input, select, textarea { width: 100%; padding: 12px; margin-bottom: 16px; border: 1px solid var(--cor-borda); border-radius: 8px; font-size: 15px; background-color: #fff; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #833ab4; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 2000; }
+        .modal-content { background: var(--cor-fundo); padding: 30px; border-radius: 16px; width: 90%; max-width: 600px; }
+        .modal-content h3 { margin-top: 0; font-size: 22px; }
+        .modal-footer { margin-top: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .dashboard-header { text-align: center; margin-bottom: 25px; }
+        .dashboard-header .date { font-size: 18px; font-weight: 600; }
+        .dashboard-header .day { font-size: 14px; color: var(--cor-texto-secundario); }
+        .task-summary { display: flex; align-items: center; gap: 20px; }
+        .task-chart { position: relative; width: 100px; height: 100px; }
+        .task-chart-percent { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 20px; font-weight: 700; }
+        .tasks-container { display: flex; flex-wrap: wrap; gap: 30px; margin-top: 20px; }
+        .tasks-column { flex: 1; min-width: 250px; }
+        .tasks-column ul { list-style: none; padding: 0; }
+        .tasks-column li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--cor-borda); }
+        .tasks-column li input { width: auto; margin: 0; }
+        #calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+        .calendar-day { border: 1px solid var(--cor-borda); min-height: 120px; padding: 8px; font-weight: 600; }
+        .calendar-header { text-align: center; font-weight: 600; padding-bottom: 10px; color: var(--cor-texto-secundario); }
+        .calendar-event { cursor: pointer; transition: transform 0.2s; font-size: 12px; padding: 4px; border-radius: 4px; color: white; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .calendar-event:hover { transform: scale(1.05); }
+        #partnerships-container { display: flex; flex-direction: column; gap: 20px; }
+        .partnership-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px; align-items: center; padding: 20px; background: var(--cor-fundo-card); border: 1px solid var(--cor-borda); border-radius: 12px; box-shadow: var(--sombra-card); }
+        .partnership-card h4 { grid-column: 1 / -1; margin: 0 0 10px 0; font-size: 18px; }
+        .partnership-card .detail { font-size: 14px; }
+        .partnership-card .detail strong { color: var(--cor-texto-principal); font-weight: 600; display: block; margin-bottom: 4px; font-size: 12px; text-transform: uppercase; }
+        .partnership-card .status-btn { padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; text-align: center; }
+        .status-btn.active { background-color: var(--cor-sucesso); color: white; }
+        .status-btn.inactive { background-color: #aaa; color: white; }
+        .partnership-card .actions { grid-column: 1 / -1; display: flex; gap: 10px; border-top: 1px solid var(--cor-borda); padding-top: 15px; margin-top: 10px; }
+        #scripts-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .script-box { background: var(--cor-fundo-card); border: 1px solid var(--cor-borda); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; }
+        .script-box h4 { margin: 0 0 5px 0; font-size: 20px; font-weight: 700; }
+        .script-box p { margin: 0 0 15px 0; color: var(--cor-texto-secundario); font-size: 14px; }
+        .script-box .actions { margin-top: auto; display: flex; gap: 10px; }
+        #idea-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; padding: 10px; }
+        .idea-note { background: #fffbe6; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); cursor: grab; transition: box-shadow 0.2s; display: flex; flex-direction: column; }
+        .idea-note:active { cursor: grabbing; box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
+        .idea-note .idea-subject { font-size: 12px; font-weight: 700; color: var(--cor-texto-secundario); margin-bottom: 5px; text-transform: uppercase; }
+        .idea-note h4 { margin: 0 0 15px 0; font-weight: 600; flex-grow: 1; overflow-wrap: break-word; font-size: 16px; }
+        .idea-note .actions { margin-top: auto; display: flex; gap: 10px; }
+
+        /* ... final do seu CSS atual ... */
+
+        /* ESTILOS PARA A LEGENDA DO CALENDÁRIO */
+        #calendar-legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--cor-borda);
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .legend-color {
+            width: 15px;
+            height: 15px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+    </style>
+</head>
+<body>
+    <!-- TELA DE LOGIN -->
+    <div id="login-page">
+        <div class="login-box"><h2>Jubuenofit</h2><p>Acesse seu painel de controle.</p><form id="login-form"><input type="text" id="username" placeholder="Usuário" required><input type="password" id="password" placeholder="Senha" required><button type="submit" class="btn primary" style="width: 100%;">Entrar</button></form></div>
+    </div>
+
+    <!-- MODAIS -->
+    <div class="modal-overlay" id="new-post-modal"><div class="modal-content"><h3 id="post-modal-title">Agendar Novo Post</h3><form id="new-event-form"><input type="hidden" id="event-id"><label>Nome</label><input type="text" id="event-name" required><label>Tipo</label><select id="event-type"><option value="#833ab4">Parceria</option><option value="#fd1d1d">Reels</option><option value="#fcb045">Feed</option><option value="#28a745">Story</option><option value="#6c757d">Pessoal</option></select><div style="display: flex; gap: 15px;"><div style="flex:1;"><label>Data</label><input type="date" id="event-date" required></div><div style="flex:1;"><label>Hora</label><input type="time" id="event-time"></div></div><div class="modal-footer"><button type="button" id="delete-event-btn" class="btn danger">Excluir</button><button type="submit" class="btn primary">Salvar</button></div></form></div></div>
+    <div class="modal-overlay" id="script-modal"><div class="modal-content"><h3>Criar/Editar Roteiro</h3><form id="script-form"><input type="hidden" id="script-id"><label>Título</label><input type="text" id="script-title" required><label>Tema</label><input type="text" id="script-theme"><label>Duração (min)</label><input type="number" id="script-duration"><label>Roteiro</label><textarea id="script-content" rows="8"></textarea><button type="submit" class="btn primary" style="width:100%; margin-top:10px;">Salvar Roteiro</button></form></div></div>
+    <div class="modal-overlay" id="idea-modal"><div class="modal-content"><h3 id="idea-modal-title">Nova Ideia</h3><form id="idea-form"><input type="hidden" id="idea-id"><label>Assunto</label><input type="text" id="idea-subject" placeholder="Ex: Moda, Fitness, Receitas"><label>Título</label><input type="text" id="idea-title" required><label>Ideia</label><textarea id="idea-content" rows="5" placeholder="Descreva sua ideia..."></textarea><button type="submit" class="btn primary" style="width:100%; margin-top:10px;">Salvar Ideia</button></form></div></div>
+    <div class="modal-overlay" id="partnership-modal"><div class="modal-content"><h3 id="partnership-modal-title">Nova Parceria</h3><form id="partnership-form"><input type="hidden" id="partnership-id"><label>Marca</label><input type="text" id="partnership-brand" required><label>Entregáveis</label><input type="text" id="partnership-deliverables"><label>Valor</label><input type="text" id="partnership-value"><label>Cupom</label><input type="text" id="partnership-coupon"><div class="modal-footer"><button type="button" id="delete-partnership-btn" class="btn danger" style="display: none;">Excluir</button><button type="submit" class="btn primary">Salvar Parceria</button></div></form></div></div>
+
+    <!-- ESTRUTURA PRINCIPAL -->
+    <aside class="sidebar">
+        <div class="logo">Jubuenofit</div>
+        <nav>
+            <a href="#" class="nav-link active" data-page="dashboard">Painel Gerencial</a>
+            <a href="#" class="nav-link" data-page="calendario">Calendário</a>
+            <a href="#" class="nav-link" data-page="roteiros">Roteiros</a>
+            <a href="#" class="nav-link" data-page="parcerias">Parcerias</a>
+            <a href="#" class="nav-link" data-page="ideias">Mural de Ideias</a>
+        </nav>
+        <button class="logout-btn">Sair</button>
+    </aside>
+    <main class="main-content">
+        <div id="dashboard" class="page active"><header><h1>Painel Gerencial</h1></header><div class="card"><div class="dashboard-header"><div class="date" id="dashboard-date"></div><div class="day" id="dashboard-day"></div></div><div class="task-summary"><div class="task-chart"><svg width="100" height="100" viewBox="0 0 36 36"><path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#e9ecef" stroke-width="3" /><path id="task-progress-bar" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="url(#gradMain)" stroke-width="3" stroke-dasharray="0, 100" stroke-linecap="round" /><defs><linearGradient id="gradMain" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" style="stop-color:#dcc5a0;stop-opacity:1" /><stop offset="100%" style="stop-color:#cfaf7f;stop-opacity:1" /></linearGradient></defs></svg><div class="task-chart-percent" id="task-percent">0%</div></div><div><p><strong id="tasks-completed">0</strong> de <strong id="tasks-total">0</strong> tarefas concluídas hoje</p></div></div><div class="tasks-container"><div class="tasks-column"><h3>Atividades de Hoje</h3><ul id="today-task-list"></ul></div><div class="tasks-column"><h3>Amanhã</h3><ul id="tomorrow-task-list"></ul></div></div></div></div>
+        <div id="calendario" class="page">
+    <header><h1>Calendário de Compromissos</h1><button class="btn primary" id="open-new-post-modal-btn">Agendar Novo Post</button></header>
+    <div class="card">
+        <h3 id="calendar-month-year"></h3>
+        
+        <!-- INÍCIO DA LEGENDA (ADICIONAR ESTE BLOCO) -->
+        <div id="calendar-legend">
+            <div class="legend-item"><span class="legend-color" style="background-color: #833ab4;"></span> Parceria</div>
+            <div class="legend-item"><span class="legend-color" style="background-color: #fd1d1d;"></span> Reels</div>
+            <div class="legend-item"><span class="legend-color" style="background-color: #fcb045;"></span> Feed</div>
+            <div class="legend-item"><span class="legend-color" style="background-color: #28a745;"></span> Story</div>
+            <div class="legend-item"><span class="legend-color" style="background-color: #6c757d;"></span> Pessoal</div>
+        </div>
+        <!-- FIM DA LEGENDA -->
+
+        <div id="calendar-grid"></div>
+    </div>
+</div>
+
+        <div id="roteiros" class="page"><header><h1>Roteirização</h1><button class="btn primary" id="create-script-btn">Criar Roteiro</button></header><div id="scripts-container"></div></div>
+        <div id="parcerias" class="page"><header><h1>Controle de Parcerias</h1><button class="btn primary" id="add-partnership-btn">Adicionar Parceria</button></header><div id="partnerships-container"></div></div>
+        <div id="ideias" class="page"><header><h1>Mural de Ideias</h1><button class="btn primary" id="add-idea-btn">Adicionar Ideia</button></header><div id="idea-board"></div></div>
+    </main>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // --- ELEMENTOS GLOBAIS ---
+        const loginPage = document.getElementById('login-page');
+        const sidebar = document.querySelector('.sidebar');
+        const mainContent = document.querySelector('.main-content');
+        
+        // --- LÓGICA DE LOGIN/LOGOUT ---
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+
+            if (usernameInput.value === 'jubuenofit' && passwordInput.value === '123') {
+                loadData();
+                updateAll();
+                loginPage.style.opacity = '0';
+                setTimeout(() => {
+                    loginPage.style.display = 'none';
+                    sidebar.classList.add('visible');
+                    mainContent.classList.add('visible');
+                }, 500);
+            } else {
+                alert('Usuário ou senha incorretos.');
+            }
+            passwordInput.value = '';
+        });
+
+        document.querySelector('.logout-btn').addEventListener('click', function() {
+            sidebar.classList.remove('visible');
+            mainContent.classList.remove('visible');
+            loginPage.style.display = 'flex';
+            setTimeout(() => { loginPage.style.opacity = '1'; }, 10);
+            document.getElementById('username').value = '';
+        });
+
+        // --- DADOS E LOCALSTORAGE ---
+        let events = [], scripts = [], ideas = [], partnerships = [];
+        function loadData() {
+            events = JSON.parse(localStorage.getItem('creatorDashboardEvents')) || [];
+            scripts = JSON.parse(localStorage.getItem('creatorDashboardScripts')) || [];
+            ideas = JSON.parse(localStorage.getItem('creatorDashboardIdeas')) || [{ id: Date.now(), subject: 'Exemplo', title: "5 formas de usar uma camisa branca", content: "1. Com calça jeans...\n2. Com saia midi..." }];
+            partnerships = JSON.parse(localStorage.getItem('creatorDashboardPartnerships')) || [
+                { id: 1, brand: 'Marca de Skincare', value: 'R$ 5.000,00', deliverables: '1 Reels, 3 Stories', coupon: 'CREATOR15', contractStatus: true, couponStatus: true },
+                { id: 2, brand: 'Loja de Roupas', value: 'R$ 8.000,00', deliverables: '2 Posts Carrossel', coupon: 'CREATOR20', contractStatus: false, couponStatus: false }
+            ];
+        }
+        function saveData() {
+            localStorage.setItem('creatorDashboardEvents', JSON.stringify(events));
+            localStorage.setItem('creatorDashboardScripts', JSON.stringify(scripts));
+            localStorage.setItem('creatorDashboardIdeas', JSON.stringify(ideas));
+            localStorage.setItem('creatorDashboardPartnerships', JSON.stringify(partnerships));
+        }
+
+        // --- NAVEGAÇÃO ENTRE PÁGINAS ---
+        const navLinks = document.querySelectorAll('.nav-link');
+        function switchPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            navLinks.forEach(l => l.classList.remove('active'));
+            document.getElementById(pageId)?.classList.add('active');
+            document.querySelector(`.nav-link[data-page="${pageId}"]`)?.classList.add('active');
+        }
+        navLinks.forEach(link => link.addEventListener('click', e => { e.preventDefault(); switchPage(link.getAttribute('data-page')); }));
+
+        // --- PAINEL GERENCIAL (DASHBOARD) ---
+        function updateDashboard() {
+            const today = new Date();
+            const tomorrow = new Date(today); // CORREÇÃO 1: Apenas cria uma cópia da data de hoje
+            tomorrow.setDate(tomorrow.getDate() + 1); // CORREÇÃO 2: Agora esta linha funciona e adiciona 1 dia
+
+
+            // Linha 276-277 CORRIGIDAS
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            const tomorrowStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+
+            
+            document.getElementById('dashboard-date').innerText = today.toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('dashboard-day').innerText = today.toLocaleDateString('pt-BR', { weekday: 'long' }).toUpperCase();
+            
+            // Tarefas de Hoje
+            const todayTasks = events.filter(e => e.date === todayStr);
+            const todayTaskList = document.getElementById('today-task-list');
+            todayTaskList.innerHTML = '';
+            if (todayTasks.length === 0) {
+                todayTaskList.innerHTML = '<li>Nenhuma atividade para hoje.</li>';
+            } else {
+                todayTasks.forEach(task => {
+                    const li = document.createElement('li');
+                    const timeString = task.time ? `<strong>${task.time}</strong> - ` : '';
+                    li.innerHTML = `<input type="checkbox" data-id="${task.id}" ${task.completed ? 'checked' : ''}> <span>${timeString}${task.name}</span>`;
+                    li.querySelector('input').addEventListener('change', (e) => {
+                        const eventToUpdate = events.find(ev => ev.id === parseInt(e.target.dataset.id));
+                        if (eventToUpdate) { eventToUpdate.completed = e.target.checked; saveData();  updateAll(); }
+                    });
+                    todayTaskList.appendChild(li);
+                });
+            }
+
+            // Progresso das tarefas de HOJE
+            const completedTasks = todayTasks.filter(t => t.completed).length;
+            const totalTasks = todayTasks.length;
+            const percentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+            document.getElementById('tasks-completed').innerText = completedTasks;
+            document.getElementById('tasks-total').innerText = totalTasks;
+            document.getElementById('task-percent').innerText = `${percentage}%`;
+            document.getElementById('task-progress-bar').style.strokeDasharray = `${percentage}, 100`;
+
+            // Tarefas de Amanhã
+            const tomorrowTasks = events.filter(e => e.date === tomorrowStr);
+            const tomorrowTaskList = document.getElementById('tomorrow-task-list');
+            tomorrowTaskList.innerHTML = '';
+            if (tomorrowTasks.length === 0) {
+                tomorrowTaskList.innerHTML = '<li>Nenhuma atividade para amanhã.</li>';
+            } else {
+                tomorrowTasks.forEach(task => {
+                    const li = document.createElement('li');
+                    const timeString = task.time ? `<strong>${task.time}</strong> - ` : '';
+                    li.innerHTML = `<span>${timeString}${task.name}</span>`;
+                    tomorrowTaskList.appendChild(li);
+                });
+            }
+        }
+
+        // --- CALENDÁRIO ---
+        const postModal = document.getElementById('new-post-modal');
+        const calendarGrid = document.getElementById('calendar-grid');
+        const deleteEventBtn = document.getElementById('delete-event-btn');
+        
+        function openPostModal(event = null) {
+            document.getElementById('new-event-form').reset();
+            document.getElementById('event-id').value = '';
+            deleteEventBtn.style.display = 'none';
+            if (event) {
+                document.getElementById('post-modal-title').innerText = "Editar Compromisso";
+                document.getElementById('event-id').value = event.id;
+                document.getElementById('event-name').value = event.name;
+                document.getElementById('event-date').value = event.date;
+                document.getElementById('event-time').value = event.time;
+                document.getElementById('event-type').value = event.type;
+                deleteEventBtn.style.display = 'block';
+            } else {
+                document.getElementById('post-modal-title').innerText = "Agendar Novo Post";
+            }
+            postModal.style.display = 'flex';
+        }
+
+        function closePostModal() {
+            postModal.style.display = 'none';
+        }
+
+        document.getElementById('open-new-post-modal-btn').addEventListener('click', () => openPostModal());
+        postModal.addEventListener('click', e => { if (e.target === postModal) closePostModal(); });
+        
+        document.getElementById('new-event-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const eventId = document.getElementById('event-id').value;
+            const eventData = {
+                id: eventId ? parseInt(eventId) : Date.now(),
+                name: document.getElementById('event-name').value,
+                date: document.getElementById('event-date').value,
+                time: document.getElementById('event-time').value,
+                type: document.getElementById('event-type').value,
+                completed: false
+            };
+            if (eventId) {
+                const index = events.findIndex(ev => ev.id === parseInt(eventId));
+                if (index !== -1) {
+                    eventData.completed = events[index].completed;
+                    events[index] = eventData;
+                }
+            } else {
+                events.push(eventData);
+            }
+            saveData();
+            closePostModal();
+            updateAll();
+        });
+
+        deleteEventBtn.addEventListener('click', function() {
+            const eventId = parseInt(document.getElementById('event-id').value);
+            if (confirm('Tem certeza que deseja excluir este compromisso?')) {
+                events = events.filter(ev => ev.id !== eventId);
+                saveData();
+                closePostModal();
+                updateAll();
+            }
+        });
+
+        // ... continuação do código anterior ...
+
+        calendarGrid.addEventListener('click', function(e) {
+            if (e.target.classList.contains('calendar-event')) {
+                const eventId = parseInt(e.target.dataset.id);
+                const eventToEdit = events.find(ev => ev.id === eventId);
+                if (eventToEdit) {
+                    openPostModal(eventToEdit);
+                }
+            }
+        });
+        
+        function renderCalendar() {
+            const today = new Date();
+            const month = today.getMonth();
+            const year = today.getFullYear();
+            
+            document.getElementById('calendar-month-year').innerText = today.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+            calendarGrid.innerHTML = ''; // Limpa o calendário antes de redesenhar
+
+            // Adiciona os cabeçalhos dos dias da semana
+            ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].forEach(day => {
+                const h = document.createElement('div');
+                h.className = 'calendar-header';
+                h.innerText = day;
+                calendarGrid.appendChild(h);
+            });
+
+            const firstDay = new Date(year, month, 1).getDay();
+            for (let i = 0; i < firstDay; i++) {
+                calendarGrid.appendChild(document.createElement('div'));
+            }
+
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayEl = document.createElement('div');
+                dayEl.className = 'calendar-day';
+                dayEl.innerText = day;
+                
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                events.filter(e => e.date === dateStr).forEach(event => {
+                    const eventEl = document.createElement('div');
+                    eventEl.className = 'calendar-event';
+                    eventEl.style.backgroundColor = event.type;
+                    eventEl.innerText = event.name;
+                    eventEl.dataset.id = event.id;
+                    dayEl.appendChild(eventEl);
+                });
+                calendarGrid.appendChild(dayEl);
+            }
+        }
+
+        // --- ROTEIROS ---
+        const scriptModal = document.getElementById('script-modal'); const scriptForm = document.getElementById('script-form'); const scriptsContainer = document.getElementById('scripts-container');
+        function openScriptModal(script = null) {
+            scriptForm.reset(); document.getElementById('script-id').value = '';
+            if (script) { document.getElementById('script-id').value = script.id; document.getElementById('script-title').value = script.title; document.getElementById('script-theme').value = script.theme; document.getElementById('script-duration').value = script.duration; document.getElementById('script-content').value = script.content; }
+            scriptModal.style.display = 'flex';
+        }
+        function closeScriptModal() { scriptModal.style.display = 'none'; }
+        document.getElementById('create-script-btn').addEventListener('click', () => openScriptModal());
+        scriptModal.addEventListener('click', e => { if (e.target === scriptModal) closeScriptModal(); });
+        scriptForm.addEventListener('submit', function(e) {
+            e.preventDefault(); const scriptId = document.getElementById('script-id').value;
+            const scriptData = { id: scriptId ? parseInt(scriptId) : Date.now(), title: document.getElementById('script-title').value, theme: document.getElementById('script-theme').value, duration: document.getElementById('script-duration').value, content: document.getElementById('script-content').value };
+            if (scriptId) { const index = scripts.findIndex(s => s.id === parseInt(scriptId)); scripts[index] = scriptData; } else { scripts.push(scriptData); }
+            saveData(); renderScripts(); closeScriptModal();
+        });
+      
+        function renderScripts() {
+            scriptsContainer.innerHTML = '';
+            scripts.forEach(script => {
+                const box = document.createElement('div');
+                box.className = 'script-box';
+                box.innerHTML = `
+                    <h4>${script.title}</h4>
+                    <p>Tema: ${script.theme || 'N/A'} | Duração: ${script.duration || 'N/A'} min</p>
+                    <p class="script-content-preview">${script.content || ''}</p> <!-- ADICIONE ESTA LINHA -->
+                    <div class="actions">
+                        <button class="btn secondary edit-script-btn" data-id="${script.id}">Editar</button>
+                        <button class="btn danger delete-script-btn" data-id="${script.id}">Excluir</button>
+                    </div>
+                `;
+                scriptsContainer.appendChild(box);
+            });
+        }
+
+
+        scriptsContainer.addEventListener('click', function(e) {
+            const scriptId = parseInt(e.target.dataset.id);
+            if (e.target.classList.contains('edit-script-btn')) { const scriptToEdit = scripts.find(s => s.id === scriptId); openScriptModal(scriptToEdit); }
+            if (e.target.classList.contains('delete-script-btn')) { if (confirm('Tem certeza que deseja excluir este roteiro?')) { scripts = scripts.filter(s => s.id !== scriptId); saveData(); renderScripts(); } }
+        });
+
+        // --- PARCERIAS ---
+        const partnershipsContainer = document.getElementById('partnerships-container'); const partnershipModal = document.getElementById('partnership-modal'); const partnershipForm = document.getElementById('partnership-form'); const deletePartnershipBtn = document.getElementById('delete-partnership-btn');
+        function openPartnershipModal(p = null) {
+            partnershipForm.reset(); document.getElementById('partnership-id').value = ''; deletePartnershipBtn.style.display = 'none';
+            if (p) {
+                document.getElementById('partnership-modal-title').innerText = "Editar Parceria"; document.getElementById('partnership-id').value = p.id;
+                document.getElementById('partnership-brand').value = p.brand; document.getElementById('partnership-deliverables').value = p.deliverables;
+                document.getElementById('partnership-value').value = p.value; document.getElementById('partnership-coupon').value = p.coupon;
+                deletePartnershipBtn.style.display = 'block';
+            } else { document.getElementById('partnership-modal-title').innerText = "Nova Parceria"; }
+            partnershipModal.style.display = 'flex';
+        }
+        function closePartnershipModal() { partnershipModal.style.display = 'none'; }
+        document.getElementById('add-partnership-btn').addEventListener('click', () => openPartnershipModal());
+        partnershipModal.addEventListener('click', e => { if (e.target === partnershipModal) closePartnershipModal(); });
+        partnershipForm.addEventListener('submit', function(e) {
+            e.preventDefault(); const pId = document.getElementById('partnership-id').value;
+            const pData = { id: pId ? parseInt(pId) : Date.now(), brand: document.getElementById('partnership-brand').value, deliverables: document.getElementById('partnership-deliverables').value, value: document.getElementById('partnership-value').value, coupon: document.getElementById('partnership-coupon').value };
+            if (pId) { const index = partnerships.findIndex(p => p.id === parseInt(pId)); pData.contractStatus = partnerships[index].contractStatus; pData.couponStatus = partnerships[index].couponStatus; partnerships[index] = pData; } else { pData.contractStatus = false; pData.couponStatus = false; partnerships.push(pData); }
+            saveData(); renderPartnerships(); closePartnershipModal();
+        });
+        deletePartnershipBtn.addEventListener('click', function() { const pId = parseInt(document.getElementById('partnership-id').value); if (confirm('Tem certeza que deseja excluir esta parceria?')) { partnerships = partnerships.filter(p => p.id !== pId); saveData(); renderPartnerships(); closePartnershipModal(); } });
+        partnershipsContainer.addEventListener('click', function(e) {
+            const card = e.target.closest('.partnership-card'); if (!card) return;
+            const pId = parseInt(card.dataset.id); const p = partnerships.find(p => p.id === pId);
+            if (e.target.classList.contains('edit-btn')) { openPartnershipModal(p); }
+            if (e.target.classList.contains('delete-btn')) { if (confirm('Tem certeza que deseja excluir esta parceria?')) { partnerships = partnerships.filter(p => p.id !== pId); saveData(); renderPartnerships(); } }
+            if (e.target.classList.contains('contract-status-btn')) { p.contractStatus = !p.contractStatus; saveData(); renderPartnerships(); }
+            if (e.target.classList.contains('coupon-status-btn')) { p.couponStatus = !p.couponStatus; saveData(); renderPartnerships(); }
+        });
+        function renderPartnerships() {
+            partnershipsContainer.innerHTML = '';
+            partnerships.forEach(p => {
+                const card = document.createElement('div'); card.className = 'partnership-card'; card.dataset.id = p.id;
+                card.innerHTML = `<h4>${p.brand}</h4><div class="detail"><strong>Entregáveis</strong>${p.deliverables || 'N/A'}</div><div class="detail"><strong>Valor</strong>${p.value || 'N/A'}</div><div class="detail"><strong>Cupom</strong>${p.coupon || 'N/A'}</div><div class="detail"><strong>Contrato</strong><button class="status-btn contract-status-btn ${p.contractStatus ? 'active' : 'inactive'}">${p.contractStatus ? 'Assinado' : 'Pendente'}</button></div><div class="detail"><strong>Cupom</strong><button class="status-btn coupon-status-btn ${p.couponStatus ? 'active' : 'inactive'}">${p.couponStatus ? 'Ativo' : 'Inativo'}</button></div><div class="actions"><button class="btn secondary edit-btn">Editar</button><button class="btn danger delete-btn">Excluir</button></div>`;
+                partnershipsContainer.appendChild(card);
+            });
+        }
+
+        // --- MURAL DE IDEIAS ---
+        const ideaBoard = document.getElementById('idea-board'); const ideaModal = document.getElementById('idea-modal'); const ideaForm = document.getElementById('idea-form');
+        function openIdeaModal(idea = null) {
+            ideaForm.reset(); document.getElementById('idea-id').value = '';
+            if (idea) {
+                document.getElementById('idea-modal-title').innerText = 'Editar Ideia';
+                document.getElementById('idea-id').value = idea.id;
+                document.getElementById('idea-subject').value = idea.subject;
+                document.getElementById('idea-title').value = idea.title;
+                document.getElementById('idea-content').value = idea.content;
+            } else {
+                document.getElementById('idea-modal-title').innerText = 'Nova Ideia';
+            }
+            ideaModal.style.display = 'flex';
+        }
+        function closeIdeaModal() { ideaModal.style.display = 'none'; }
+        document.getElementById('add-idea-btn').addEventListener('click', () => openIdeaModal());
+        ideaModal.addEventListener('click', e => { if (e.target === ideaModal) closeIdeaModal(); });
+        ideaForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const ideaId = document.getElementById('idea-id').value;
+            const ideaData = {
+                id: ideaId ? parseInt(ideaId) : Date.now(),
+                subject: document.getElementById('idea-subject').value,
+                title: document.getElementById('idea-title').value,
+                content: document.getElementById('idea-content').value
+            };
+            if (ideaId) {
+                const index = ideas.findIndex(i => i.id === ideaData.id);
+                ideas[index] = ideaData;
+            } else {
+                ideas.push(ideaData);
+            }
+            saveData(); renderIdeas(); closeIdeaModal();
+        });
+        ideaBoard.addEventListener('click', function(e) {
+            const ideaId = parseInt(e.target.dataset.id);
+            if (e.target.classList.contains('edit-idea-btn')) {
+                const ideaToEdit = ideas.find(i => i.id === ideaId);
+                openIdeaModal(ideaToEdit);
+            }
+            if (e.target.classList.contains('delete-idea-btn')) {
+                if (confirm('Tem certeza que deseja excluir esta ideia?')) {
+                    ideas = ideas.filter(i => i.id !== ideaId);
+                    saveData();
+                    renderIdeas();
+                }
+            }
+        });
+        // Linha ~500 CORRIGIDA
+        function renderIdeas() {
+            ideaBoard.innerHTML = '';
+            ideas.forEach(idea => {
+                const note = document.createElement('div');
+                note.className = 'idea-note';
+                note.draggable = true;
+                note.dataset.id = idea.id;
+                note.innerHTML = `
+                    <div class="idea-subject">${idea.subject || 'Geral'}</div>
+                    <h4>${idea.title}</h4>
+                    <p class="idea-content-preview">${idea.content || ''}</p> <!-- ADICIONE ESTA LINHA -->
+                    <div class="actions">
+                        <button class="btn secondary edit-idea-btn" data-id="${idea.id}">Editar</button>
+                        <button class="btn danger delete-idea-btn" data-id="${idea.id}">Excluir</button>
+                    </div>
+                `;
+                ideaBoard.appendChild(note);
+            });
+        }
+
+        let draggedItem = null;
+        ideaBoard.addEventListener('dragstart', e => { if (e.target.classList.contains('idea-note')) { draggedItem = e.target; setTimeout(() => e.target.style.opacity = '0.5', 0); } });
+        ideaBoard.addEventListener('dragend', e => { if (draggedItem) { setTimeout(() => { draggedItem.style.opacity = '1'; draggedItem = null; }, 0); } });
+        ideaBoard.addEventListener('dragover', e => e.preventDefault());
+        ideaBoard.addEventListener('drop', e => {
+            if (e.target.classList.contains('idea-note') || e.target.closest('.idea-note')) {
+                const targetNode = e.target.closest('.idea-note');
+                if (draggedItem !== targetNode) {
+                    const allNotes = [...ideaBoard.querySelectorAll('.idea-note')];
+                    const draggedIndex = allNotes.indexOf(draggedItem);
+                    const targetIndex = allNotes.indexOf(targetNode);
+                    if (draggedIndex < targetIndex) { ideaBoard.insertBefore(draggedItem, targetNode.nextSibling); } else { ideaBoard.insertBefore(draggedItem, targetNode); }
+                    const newIdeasOrder = [];
+                    ideaBoard.querySelectorAll('.idea-note').forEach(note => { newIdeasOrder.push(ideas.find(i => i.id === parseInt(note.dataset.id))); });
+                    ideas = newIdeasOrder;
+                    saveData();
+                }
+            }
+        });
+
+        // --- INICIALIZAÇÃO GERAL ---
+        function updateAll() {
+            updateDashboard();
+            renderCalendar();
+            renderScripts();
+            renderPartnerships();
+            renderIdeas();
+        }
+    });
+    </script>
+</body>
+</html>
